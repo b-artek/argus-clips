@@ -1,0 +1,9 @@
+# Installed into .venv. Versions are the ones tested on 16 Nov 2026.
+streamlink==8.6.3
+anthropic==2.8.0
+groq==1.7.0
+opencv-python-headless==5.0.0.93
+python-telegram-bot==22.8
+httpx==0.28.1
+aiohttp==3.12.15
+pytest==9.2.0

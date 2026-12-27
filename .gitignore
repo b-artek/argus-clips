@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data (the rolling video lives in C:\argus-data, never in the repo)
+data/
+*.ts
+*.mp4
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.vscode/

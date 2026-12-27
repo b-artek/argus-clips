@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus</title>
+<style>
+:root {
+  --bg: #0b0b0d; --panel: #16161a; --panel2: #1f1f25; --line: #2e2e36; --text: #f4f4f5; --dim: #a1a1aa;
+  --accent: #facc15; --good: #4ade80; --bad: #f87171; --warn: #fb923c; --blue: #60a5fa;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: rgba(11,11,13,.95); border-bottom: 1px solid var(--line);
+  padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+header h1 { margin: 0 12px 0 0; font-size: 20px; letter-spacing: -.02em; }
+header h1 span { color: var(--accent); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+.tab.on { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+.spacer { flex: 1; }
+.small { font-size: 12px; color: var(--dim); }
+main { padding: 16px; max-width: 1500px; margin: 0 auto; }
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.box h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+.big { font-size: 26px; font-weight: 800; }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin: 4px 0 8px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+select, textarea, input { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.card video { width: 100%; aspect-ratio: 9/16; max-height: 520px; background: #000; display: block; object-fit: contain; }
+.card .thumb { position: relative; width: 100%; aspect-ratio: 9/16; max-height: 520px; background: #000; cursor: pointer; }
+.card .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.card .thumb .play { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 28px; display: grid; place-items: center; padding-left: 4px; }
+.card .thumb:hover .play { background: var(--accent); color: #111; }
+.card .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.title { font-weight: 700; font-size: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.pill { background: var(--panel2); border-radius: 999px; padding: 2px 8px; color: var(--dim); }
+.pill.score { background: var(--accent); color: #111; font-weight: 800; }
+.pill.flag { background: #3b1d1d; color: var(--bad); }
+.pill.camp { background: #1e2a3d; color: var(--blue); }
+.what { color: var(--dim); font-size: 13px; }
+.plat { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.plat .name { font-weight: 600; font-size: 14px; }
+.plat .state { font-size: 12px; color: var(--dim); }
+.plat .state.live { color: var(--good); }
+.plat .state.fail { color: var(--bad); }
+.plat .state.queued { color: var(--accent); }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .35; cursor: not-allowed; }
+button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+button.on { border-color: var(--good); color: var(--good); }
+button.off { border-color: var(--bad); color: var(--bad); }
+a { color: var(--blue); }
+textarea { width: 100%; min-height: 64px; resize: vertical; }
+pre.post { white-space: pre-wrap; margin: 0; font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--dim); background: var(--panel2); padding: 8px; border-radius: 8px; }
+details summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+.shot { position: relative; display: inline-block; max-width: 100%; touch-action: none; cursor: crosshair; margin-top: 6px; }
+.shot img { display: block; max-width: 100%; border-radius: 8px; user-select: none; -webkit-user-drag: none; }
+.shot .box { position: absolute; border: 2px solid var(--accent); background: rgba(250,204,21,.18); pointer-events: none; }
+.change label { display: block; font-size: 13px; color: var(--dim); margin-top: 8px; }
+.change input[type=number] { width: 80px; }
+.change input[type=text] { width: 100%; }
+.note { font-size: 13px; color: var(--accent); margin-top: 6px; }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 10px 16px; max-width: min(560px, 92vw); z-index: 20; display: none; }
+.empty { color: var(--dim); padding: 40px; text-align: center; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+.stats b { font-size: 17px; }
+.stats .sep { width: 1px; height: 20px; background: var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; border-radius: 999px; padding: 3px 9px; background: var(--panel2); color: var(--dim); }
+.chip.live { background: #163222; color: var(--good); }
+.chip.wait { background: #3a3110; color: var(--accent); }
+.big-btns { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.big-btns button { padding: 9px 10px; font-size: 14px; }
+.more { border-top: 1px solid var(--line); padding-top: 6px; }
+.more > summary { padding: 4px 0; }
+.more .inner { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.reach-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.away { background: #2b2a12 !important; color: #e8d96a !important; }
+.paused { background: #3b1d1d; color: var(--bad); padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; display: none; }
+@media (max-width: 600px) {
+  main { padding: 10px; }
+  .grid { grid-template-columns: 1fr; }
+  header h1 { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>●</span> Argus</h1>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="topost">To post <b id="n-topost"></b></button>
+    <button class="tab" data-tab="posted">Posted</button>
+    <button class="tab" data-tab="skipped">Skipped</button>
+    <button class="tab" data-tab="queue">Lined up <b id="n-queue"></b></button>
+    <button class="tab" data-tab="reach">Send to campaign <b id="n-reach"></b></button>
+  </div>
+  <div class="spacer"></div>
+  <button id="away-btn" title="While you're away, paid-campaign clips wait so you can submit them in time">I'm away</button>
+  <span class="small" id="updated"></span>
+</header>
+<main>
+  <div class="paused" id="paused">Posting is paused. Nothing goes out until you send /resume in Telegram.</div>
+  <div class="paused away" id="away">You're marked away: paid-campaign clips are waiting. Press "I'm back" when you can submit them.</div>
+  <section class="strip" id="strip"></section>
+  <div class="filters" id="filters">
+    <select id="f-page" style="display:none"><option value="">All pages</option></select>
+    <select id="f-streamer"><option value="">All streamers</option></select>
+    <select id="f-score">
+      <option value="0">Any rating</option><option value="7">7 and up</option><option value="8">8 and up</option>
+    </select>
+    <select id="f-hours">
+      <option value="0.17">Last 10 minutes</option><option value="1">Last hour</option>
+      <option value="24">Last 24 hours</option><option value="48" selected>Last 48 hours</option>
+      <option value="168">Last 7 days</option><option value="240">Last 10 days</option>
+    </select>
+    <span class="small" id="count"></span>
+  </div>
+  <section id="list"></section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const state = { tab: "topost", clips: [], queue: [], toSubmit: [], seen: loadSeen(), editing: new Set(), cards: new Map() };
+const $ = (id) => document.getElementById(id);
+
+// Clips watched in this browser (to 80%), kept across a reload. Only TikTok needs it: the server refuses
+// TikTok without it, because TikTok takes only clips the owner has seen.
+function loadSeen() {
+  try { return new Set(JSON.parse(localStorage.getItem("argus-seen") || "[]")); } catch (e) { return new Set(); }
+}
+function markSeen(clipId) {
+  if (state.seen.has(clipId)) return;
+  state.seen.add(clipId);
+  try { localStorage.setItem("argus-seen", JSON.stringify([...state.seen].slice(-500))); } catch (e) { /* private mode */ }
+  const hooks = state.cards.get(clipId);
+  if (hooks) hooks.paint();  // TikTok's buttons come on straight away, without redrawing the list
+}
+function forgetSeen(clipId) {
+  state.seen.delete(clipId);
+  try { localStorage.setItem("argus-seen", JSON.stringify([...state.seen])); } catch (e) { /* private mode */ }
+}
+
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (t.style.display = "none"), 6000);
+}
+
+async function api(path, body) {
+  const options = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  if (response.status === 401) { location.href = "/login"; throw new Error("logged out"); }
+  return { ok: response.ok, data: await response.json().catch(() => ({})) };
+}
+
+const n = (x) => (x == null ? "–" : Number(x).toLocaleString("en-GB"));
+
+// The line of numbers along the top -------------------------------------------------------------
+function drawStrip(s) {
+  $("paused").style.display = s.paused ? "block" : "none";
+  state.away = !!s.away;
+  $("away").style.display = s.away ? "block" : "none";
+  $("away-btn").textContent = s.away ? "I'm back" : "I'm away";
+  state.toSubmit = s.to_submit || [];
+  $("n-reach").textContent = state.toSubmit.length ? `(${state.toSubmit.length})` : "";
+  state.pages = s.pages || [];
+  fillPages();
+  const many = state.pages.length > 1;
+  const apps = s.limits.map((l) => el("span", {},
+    `${many ? l.page + " " : ""}${l.name.split(" ")[0]} `, el("b", {}, `${l.live}/${l.cap}`),
+    el("span", { class: "small" }, l.closed_until ? ` blocked till ${l.closed_until.split(" ")[1]}`
+      : l.next_turn === "now" ? " free now" : ` next ${l.next_turn.split(" ")[1]}`)));
+  $("strip").replaceChildren(el("div", { class: "stats" },
+    el("span", {}, "Views today ", el("b", {}, n(s.views_day))),
+    el("span", {}, "This week ", el("b", {}, n(s.views_week))),
+    el("span", { class: "sep" }),
+    el("span", { class: "small" }, "Posted in the last day:"), apps,
+    many ? el("span", { class: "sep" }) : null,
+    many ? state.pages.map((p) => el("span", { class: "small" }, `${p.name} `, el("b", {}, n(p.views_week)),
+      p.connected ? " this week" : " (not connected yet)")) : null));
+}
+
+function fillPages() {
+  const select = $("f-page"), current = select.value;
+  select.style.display = state.pages.length > 1 ? "" : "none";
+  select.replaceChildren(el("option", { value: "" }, "All pages"), state.pages.map((p) => el("option", { value: p.name }, p.name)));
+  select.value = state.pages.some((p) => p.name === current) ? current : "";
+}
+
+function pagePicker(clip) {
+  if ((state.pages || []).length < 2) return null;
+  const note = clip.page_connected ? "" : " (posts on Argus until connected)";
+  if (clip.live) return el("span", { class: "pill" }, `${clip.page} page`);
+  const pick = el("select", { onchange: () => act(clip, "page", { page: pick.value }) },
+    state.pages.map((p) => el("option", { value: p.name }, `${p.name} page`)));
+  pick.value = clip.page;
+  return el("span", { class: "small" }, "Goes to ", pick, note);
+}
+
+$("away-btn").addEventListener("click", async () => {
+  const { data } = await api("/api/away", { away: !state.away });
+  toast(data.message || "Done.");
+  refresh();
+});
+
+// Clip cards ------------------------------------------------------------------------------------
+async function act(clip, action, body) {
+  const { data } = await api(`/api/clip/${clip.id}/${action}`, body || {});
+  toast(data.message || "Done.");
+  refresh();
+}
+
+function appChips(clip) {
+  return el("div", { class: "chips" }, clip.platforms.filter((p) => p.allowed).map((p) => {
+    const short = p.name.split(" ")[0];
+    if (p.status === "posted") return el("span", { class: "chip live" }, `${short} ✓ ${p.views == null ? "" : n(p.views)}`);
+    if (p.status === "held" || p.queued) return el("span", { class: "chip wait" }, `${short} waiting`);
+    return el("span", { class: "chip" }, `${short} –`);
+  }));
+}
+
+function platformRow(clip, p) {
+  let status = "Not posted", cls = "state";
+  if (!p.allowed) status = "This campaign doesn't use this app";
+  else if (p.status === "posted") { status = p.views == null ? "Posted" : `Posted · ${n(p.views)} views · ${n(p.likes)} likes`; cls += " live"; }
+  else if (p.status === "held") { status = "Sent, going live soon"; cls += " queued"; }
+  else if (p.queued) { status = "Lined up for the next free slot"; cls += " queued"; }
+  const needsSeen = p.platform === "tiktok" && !state.seen.has(clip.id);
+  const buttons = [];
+  if (p.url) buttons.push(el("a", { href: p.url, target: "_blank", rel: "noopener" }, "Open"));
+  if (p.can_post && !p.queued) {
+    buttons.push(el("button", { disabled: needsSeen, title: needsSeen ? "Watch the clip first" : "",
+      onclick: () => act(clip, "post", { platform: p.platform, seen: state.seen.has(clip.id) }) }, "Post"));  // read at the tap
+    buttons.push(el("button", { disabled: needsSeen, title: needsSeen ? "Watch the clip first" : "",
+      onclick: () => act(clip, "queue", { platform: p.platform, seen: state.seen.has(clip.id) }) }, "Later"));
+  }
+  if (p.queued) buttons.push(el("button", { onclick: () => act(clip, "unqueue", { platform: p.platform }) }, "Cancel"));
+  return el("div", { class: "plat" },
+    el("div", {}, el("div", { class: "name" }, p.name), el("div", { class: cls }, status,
+      needsSeen && p.can_post ? " · watch the clip first" : "")),
+    el("div", { class: "btns" }, buttons));
+}
+
+// Send to campaign: copy the link, open the campaign, tick it off -------------------------------------
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* not allowed over plain http on a phone */ }
+  const box = el("textarea", { style: "position:fixed;top:0;left:0;opacity:0" }, text);
+  document.body.append(box);
+  box.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  box.remove();
+  return ok;
+}
+
+function drawReach(list) {
+  if (!state.toSubmit.length) { list.append(el("div", { class: "empty" }, "Nothing to send. Campaign clips appear here when they go live.")); return; }
+  list.append(el("p", { class: "small" }, "Press Send: the link is copied and the campaign opens. Paste it there and submit. The campaign may set a time limit for each link."));
+  for (const item of state.toSubmit) {
+    const buttons = item.places.map((place) => el("button", { class: place.done ? "on" : "primary", onclick: async () => {
+      const copied = await copyText(item.url);
+      window.open(place.url, "_blank", "noopener");
+      await api(`/api/submitted/${item.post_id}`, { submitted: true, place: place.n });
+      toast(copied ? "Link copied. Paste it on the campaign page that just opened." : `Copy this link: ${item.url}`);
+      refresh();
+    } }, place.done ? "Sent ✓" : (item.places.length > 1 ? `Send (pool ${place.n + 1})` : "Send")));
+    list.append(el("div", { class: "reach-row" },
+      el("div", {}, el("div", { class: "title", style: "font-size:15px" }, item.title || `Clip ${item.clip_id}`),
+        el("div", { class: "small" }, `${item.campaign} · ${item.platform} · posted ${item.when} · `,
+          el("a", { href: item.url, target: "_blank", rel: "noopener" }, "open post"))),
+      el("div", { class: "btns" }, buttons,
+        el("button", { onclick: async () => {
+          for (const place of item.places) await api(`/api/submitted/${item.post_id}`, { submitted: true, place: place.n });
+          refresh();
+        } }, "Done"))));
+  }
+}
+
+// Changing a clip ---------------------------------------------------------------------------------
+function changePanel(clip) {
+  const panel = el("details", { class: "change" }, el("summary", {}, "Change this clip"));
+  const body = el("div", {});
+  panel.append(body);
+  let loaded = false;
+  panel.addEventListener("toggle", async () => {
+    if (!panel.open || loaded) return;
+    loaded = true;
+    body.append(el("div", { class: "small" }, "Loading…"));
+    const { data } = await api(`/api/clip/${clip.id}/edit`);
+    body.replaceChildren(changeForm(clip, data));
+  });
+  return panel;
+}
+
+function changeForm(clip, info) {
+  if (!info.can_edit) return el("div", { class: "small" }, info.why || "This clip cannot be changed.");
+  const blurs = [];
+  const start = el("input", { type: "number", step: "0.5", min: "0", max: String(info.length_s), value: String(info.start_s) });
+  const end = el("input", { type: "number", step: "0.5", min: "0", max: String(info.length_s), value: String(info.end_s) });
+  const title = el("input", { type: "text", maxlength: "90", value: info.title });
+  const words = el("textarea", { placeholder: "For example: start 3 seconds later and make the title funnier" });
+  const note = el("div", { class: "note" });
+  const preview = el("div", {});
+
+  const showStill = (rawSeconds) => preview.replaceChildren(
+    el("img", { src: `/still/${clip.id}.jpg?t=${rawSeconds}`, style: "max-width:100%;border-radius:8px;margin-top:6px" }));
+
+  // Blur boxes: pick a moment, drag a box on the picture, say from when to when.
+  const at = el("input", { type: "number", step: "0.5", min: "0", value: "0" });
+  const from = el("input", { type: "number", step: "0.5", min: "0", value: "0" });
+  const to = el("input", { type: "number", step: "0.5", min: "0", value: String(Math.round(info.end_s - info.start_s)) });
+  const shot = el("div", { class: "shot" });
+  const listed = el("div", {});
+  let drawn = null;
+  const drawList_ = () => listed.replaceChildren(...blurs.map((b, i) => el("div", { class: "row small" },
+    `Box ${i + 1}: from ${b.from}s to ${b.to}s of the clip`,
+    el("button", { onclick: () => { blurs.splice(i, 1); drawList_(); } }, "Remove"))));
+  const loadShot = () => {
+    drawn = null;
+    const img = el("img", { src: `/still/${clip.id}.jpg?t=${Number(start.value) + Number(at.value)}`, draggable: "false" });
+    const box = el("div", { class: "box", style: "display:none" });
+    shot.replaceChildren(img, box);
+    let origin = null;
+    const point = (e) => {
+      const r = img.getBoundingClientRect();
+      return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+    };
+    shot.onpointerdown = (e) => { origin = point(e); shot.setPointerCapture(e.pointerId); };
+    shot.onpointermove = (e) => {
+      if (!origin) return;
+      const [x, y] = point(e);
+      drawn = { x: Math.min(x, origin[0]), y: Math.min(y, origin[1]), w: Math.abs(x - origin[0]), h: Math.abs(y - origin[1]) };
+      Object.assign(box.style, { display: "block", left: `${drawn.x * 100}%`, top: `${drawn.y * 100}%`,
+        width: `${drawn.w * 100}%`, height: `${drawn.h * 100}%` });
+    };
+    shot.onpointerup = () => { origin = null; };
+  };
+
+  const make = el("button", { class: "primary" }, "Make the new version");
+  make.onclick = async () => {
+    make.disabled = true;
+    make.textContent = "Working… about 30 seconds";
+    const { data } = await api(`/api/clip/${clip.id}/remake`,
+      { start_s: Number(start.value), end_s: Number(end.value), title: title.value, blurs });
+    toast(data.message || "Done.");
+    make.disabled = false;
+    make.textContent = "Make the new version";
+    if ((data.message || "").startsWith("Done")) {
+      forgetSeen(clip.id);  // a new version has to be watched again before TikTok
+      const hooks = state.cards.get(clip.id);
+      if (hooks) hooks.reset();  // the new picture, and the new video when played
+    }
+  };
+
+  const ask = el("button", {}, "Work it out");
+  ask.onclick = async () => {
+    ask.disabled = true;
+    ask.textContent = "Thinking…";
+    const { ok, data } = await api(`/api/clip/${clip.id}/suggest`, { request: words.value });
+    ask.disabled = false;
+    ask.textContent = "Work it out";
+    if (!ok) { note.textContent = data.message || "That did not work."; return; }
+    const plan = JSON.parse(data.message);
+    start.value = plan.start_s; end.value = plan.end_s; title.value = plan.title;
+    note.textContent = `${plan.reply} Check the boxes below, then press "Make the new version".`;
+  };
+
+  return el("div", {},
+    el("label", {}, "Ask in your own words"), words, el("div", { class: "btns", style: "margin-top:6px" }, ask), note,
+    el("label", {}, `Where it starts and ends, in seconds of the recording (${info.length_s}s long)`),
+    el("div", { class: "btns" }, "Start", start, el("button", { onclick: () => showStill(start.value) }, "See"),
+      "End", end, el("button", { onclick: () => showStill(end.value) }, "See")),
+    preview,
+    el("label", {}, "Title on screen"), title,
+    el("label", {}, "Blur part of the picture"),
+    el("div", { class: "btns" }, "Picture at", at, "s of the clip", el("button", { onclick: loadShot }, "Show")),
+    shot,
+    el("div", { class: "btns", style: "margin-top:6px" }, "Blur it from", from, "to", to, "s of the clip",
+      el("button", { onclick: () => {
+        if (!drawn || drawn.w < 0.01 || drawn.h < 0.01) { toast("Show a picture and drag a box over the part to hide first."); return; }
+        blurs.push({ ...drawn, from: Number(from.value), to: Number(to.value) });
+        drawList_();
+        toast(`Box ${blurs.length} added.`);
+      } }, "Add this box")),
+    listed,
+    el("div", { class: "btns", style: "margin-top:12px" }, make),
+    el("div", { class: "small" }, "The first version is kept on the PC. A clip already posted can't be changed."));
+}
+
+function allButtons(clip) {
+  const open = clip.platforms.filter((p) => p.can_post && !p.queued);
+  if (clip.state === "skipped") return el("div", { class: "btns" }, el("button", { onclick: () => act(clip, "unskip") }, "Undo skip"));
+  const tiktokWaits = open.some((p) => p.platform === "tiktok") && !state.seen.has(clip.id);
+  // Whether it was watched is read when the button is pressed, not when the card was drawn (a clip
+  // watched after its card was drawn would otherwise still go out without TikTok).
+  return el("div", {},
+    el("div", { class: "big-btns" },
+      el("button", { class: "primary", disabled: !open.length,
+        onclick: () => act(clip, "post_all", { seen: state.seen.has(clip.id) }) }, "Post"),
+      el("button", { disabled: !open.length,
+        onclick: () => act(clip, "queue_all", { seen: state.seen.has(clip.id) }) }, "Post later"),
+      el("button", { class: "off", onclick: () => act(clip, "skip") }, "Skip")),
+    tiktokWaits ? el("div", { class: "small", style: "margin-top:4px" }, "Watch it to include TikTok") : null);
+}
+
+// A card shows a picture until it is played: only the clip being watched loads its video. With every card
+// holding a video player, 120+ clips loaded at once and the page crawled.
+function player(clip) {
+  const box = el("div", { class: "thumb", title: "Play" },
+    el("img", { src: clip.poster, loading: "lazy", alt: "" }), el("span", { class: "play" }, "▶"));
+  box.addEventListener("click", () => {
+    const video = el("video", { src: `${clip.video}?v=${Date.now()}`, controls: true, autoplay: true, playsinline: true });
+    video.addEventListener("ended", () => markSeen(clip.id));
+    video.addEventListener("timeupdate", () => {
+      if (video.duration && video.currentTime >= video.duration * 0.8) markSeen(clip.id);
+    });
+    box.replaceWith(video);
+  }, { once: true });
+  return box;
+}
+
+function card(clip) {
+  const media = el("div", {}, player(clip));
+  const buttons = el("div", {});
+  const rows = el("div", { class: "inner", style: "padding:0" });
+  const paint = () => {
+    buttons.replaceChildren(allButtons(clip));
+    rows.replaceChildren(...clip.platforms.map((p) => platformRow(clip, p)));
+  };
+  paint();
+  state.cards.set(clip.id, {
+    paint,
+    reset: () => { clip.poster = `${clip.poster.split("?")[0]}?v=${Date.now()}`; media.replaceChildren(player(clip)); paint(); },
+  });
+
+  const caption = el("textarea", {}, clip.caption);
+  const more = el("details", { class: "more" }, el("summary", {}, "More"),
+    el("div", { class: "inner" },
+      clip.what ? el("div", { class: "what" }, clip.what) : null,
+      rows,
+      el("div", { class: "btns" },
+        el("span", { class: "small" }, "Was it good?"),
+        el("button", { class: clip.rating === "good" ? "on" : "", onclick: () => act(clip, "good") }, "Good"),
+        el("button", { class: clip.rating === "bad" ? "off" : "", onclick: () => act(clip, "bad") }, "Miss")),
+      el("div", {}, el("div", { class: "small" }, clip.own_caption ? "Caption (your wording)" : "Caption"), caption,
+        el("div", { class: "btns", style: "margin-top:6px" },
+          el("button", { onclick: () => act(clip, "caption", { caption: caption.value }) }, "Save caption"),
+          clip.own_caption ? el("button", { onclick: () => act(clip, "caption", { caption: "" }) }, "Put the original back") : null),
+        el("pre", { class: "post", style: "margin-top:6px" }, clip.post_text)),
+      changePanel(clip)));
+
+  return el("article", { class: "card" }, media,
+    el("div", { class: "body" },
+      el("div", { class: "title" }, clip.title || "(no title)"),
+      el("div", { class: "small" },
+        [clip.streamer, clip.score != null ? `rated ${clip.score}/10` : null, clip.length != null ? `${clip.length}s` : null, clip.made_text]
+          .filter(Boolean).join(" · ")),
+      clip.flags.length || clip.campaign ? el("div", { class: "meta" },
+        clip.campaign ? el("span", { class: "pill camp" }, clip.campaign.replace(" (Reach)", "")) : null,
+        clip.flags.map((f) => el("span", { class: "pill flag" }, f))) : null,
+      pagePicker(clip),
+      appChips(clip),
+      buttons,
+      more));
+}
+
+function filtered() {
+  const who = $("f-streamer").value, min = Number($("f-score").value), page = $("f-page").value;
+  return state.clips.filter((c) => (!who || c.streamer === who) && (c.score || 0) >= min && (!page || c.page === page));
+}
+
+function drawList() {
+  const list = $("list");
+  if (state.tab === "queue" || state.tab === "reach") {
+    list.replaceChildren();
+    $("filters").style.display = "none";
+    if (state.tab === "reach") { drawReach(list); return; }
+    if (!state.queue.length) { list.append(el("div", { class: "empty" }, "Nothing lined up. Press Post later on a clip.")); return; }
+    list.append(el("table", {}, el("tr", {}, ["App", "Clip", "Streamer", "Rating", "Added", ""].map((h) => el("th", {}, h))),
+      state.queue.map((q) => el("tr", {},
+        el("td", {}, q.name), el("td", {}, `${q.title}`), el("td", {}, q.streamer), el("td", {}, q.score ?? "–"),
+        el("td", {}, q.queued),
+        el("td", {}, el("button", { onclick: () => act({ id: q.clip_id }, "unqueue", { platform: q.platform }) }, "Remove"))))));
+    list.append(el("p", { class: "small" }, "Each app posts the best clip lined up for it at its next free slot (one an hour), within its daily allowance."));
+    return;
+  }
+  $("filters").style.display = "flex";
+  // Never redraw under the owner's hands: while a video plays or a section is open, the list waits.
+  const busy = [...document.querySelectorAll("video")].some((v) => !v.paused) ||
+    document.querySelector("details.more[open]");
+  if (busy && drawList.lastTab === state.tab) return;
+  const shown = filtered();
+  // The 30-second refresh redraws only when something on the cards changed: a redraw throws away the
+  // players and pictures and the place you had scrolled to.
+  const signature = JSON.stringify(shown);
+  if (drawList.lastTab === state.tab && drawList.signature === signature) return;
+  drawList.lastTab = state.tab;
+  drawList.signature = signature;
+  list.replaceChildren();
+  state.cards.clear();
+  $("count").textContent = `${shown.length} clips`;
+  if (!shown.length) { list.append(el("div", { class: "empty" }, "Nothing here.")); return; }
+  list.append(el("div", { class: "grid" }, shown.map(card)));
+}
+
+function fillStreamers() {
+  const select = $("f-streamer"), current = select.value;
+  const names = [...new Set(state.clips.map((c) => c.streamer))].sort();
+  select.replaceChildren(el("option", { value: "" }, "All streamers"), names.map((s) => el("option", { value: s }, s)));
+  select.value = names.includes(current) ? current : "";
+}
+
+async function refresh() {
+  try {
+    const tab = state.tab === "queue" || state.tab === "reach" ? "topost" : state.tab;
+    const [clips, queue, summary] = await Promise.all([
+      api(`/api/clips?tab=${tab}&hours=${$("f-hours").value}`), api("/api/queue"), api("/api/summary")]);
+    state.clips = clips.data.clips || [];
+    state.queue = queue.data.queue || [];
+    drawStrip(summary.data);
+    fillStreamers();
+    $("n-queue").textContent = state.queue.length ? `(${state.queue.length})` : "";
+    if (state.tab === "topost") $("n-topost").textContent = `(${state.clips.length})`;
+    $("updated").textContent = `Updated ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    drawList();
+  } catch (e) {
+    if (e.message !== "logged out") $("updated").textContent = "Argus is not answering";
+  }
+}
+
+$("tabs").addEventListener("click", (e) => {
+  const tab = e.target.closest(".tab");
+  if (!tab) return;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t === tab));
+  state.tab = tab.dataset.tab;
+  drawList.lastTab = null;
+  refresh();
+});
+for (const id of ["f-page", "f-streamer", "f-score"]) $(id).addEventListener("change", () => { drawList.lastTab = null; drawList(); });
+$("f-hours").addEventListener("change", refresh);
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

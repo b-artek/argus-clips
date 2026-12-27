@@ -1,0 +1,134 @@
+# Argus example settings. Change the values to suit your own channels.
+# Secrets (API keys, passwords) go in .env, never here. Every key below is optional;
+# the value shown is the default. Unknown keys are rejected at start-up.
+
+[paths]
+data_root = "C:/argus-data"          # where footage, clips, logs and the database live
+
+[tools]
+ffmpeg = ""          # blank = find ffmpeg on PATH
+ffprobe = ""         # blank = find ffprobe on PATH
+streamlink = ""      # blank = find streamlink on PATH
+
+[recorder]
+quality = "1080p60,1080p,720p60,best"   # streamlink quality preference
+segment_seconds = 4                      # length of each stored segment
+buffer_minutes = 11                      # rolling buffer kept per channel
+stall_seconds = 240                      # restart a recording that has stopped growing for this long
+offline_poll_seconds = 45                # how often an offline channel is checked
+max_live = 0                             # most streams recorded at once (0 = no limit)
+
+[detector]
+window_s = 10              # chat is counted in windows of this many seconds
+baseline_s = 300           # history used to judge what counts as a spike
+baseline_exclude_s = 20    # recent seconds left out of the baseline
+warmup_s = 90              # no moments are flagged until this much has been seen
+z_trigger = 4.0            # how far above normal the chat rate must rise
+ratio_trigger = 2.5        # ...and how many times the normal rate it must be
+min_unique = 8             # minimum number of different chatters
+sustain_s = 2              # the spike must hold for this long
+min_rate = 0.2             # minimum messages per second
+end_z = 1.5                # the moment ends when the rate falls back below this
+end_quiet_s = 8            # ...and stays there this long
+max_moment_s = 60          # longest moment that is kept
+cooldown_s = 120           # quiet time required between moments on one channel
+max_per_hour = 6           # most weak moments per channel per hour
+strong_at = 65.0           # strength at which a moment counts as strong
+raid_suppress_s = 60       # ignore spikes this soon after a raid arrives
+
+[cut]
+delta_s = 6.0        # how far a clip's start is nudged around the moment
+pre_roll_s = 20.0    # seconds kept before the moment
+post_roll_s = 15.0   # seconds kept after the moment
+min_s = 30.0         # shortest clip
+max_s = 90.0         # longest clip
+
+[review]
+screen_model = "claude-haiku-5-5"   # cheap first pass over candidate moments
+review_model = "claude-opus-5-5"    # full review of the moments that pass
+workspace_id = ""                   # only if the API key covers several workspaces
+daily_cap_gbp = 4.0                 # stop reviewing for the day at this spend
+usd_per_gbp = 1.27                  # exchange rate used for the cap
+frames = 8                          # stills sent to the reviewer per moment
+min_score = 7                       # score out of 10 needed to make a clip and send it
+auto_post_min_score = 8             # score needed to post without a tap
+auto_post_confidence = 0.75         # reviewer confidence needed to post without a tap
+near_miss_confidence = 1.1          # above 1 means a near miss never qualifies
+cutscene_reactions_post = false     # true lets cutscene reactions post without a tap
+launch_note = ""                    # extra guidance added to both prompts for a day
+clip_min_s = 12.0                   # shortest clip the reviewer may choose
+clip_max_s = 75.0                   # longest clip the reviewer may choose
+unreviewed_s = 45.0                 # length of a clip made without a review
+unreviewed_per_hour = 2             # clips per hour allowed without a review
+
+[keep]
+raw_days = 2.0      # raw footage is deleted after this many days, unless its clip was posted
+clip_days = 10.0    # finished clips and the rest of a moment's folder are deleted after this (0 = never)
+
+[posting]
+daily_cap = 8                # most posts an account makes by itself in 24 hours
+min_gap_minutes = 20.0       # shortest gap between automatic posts
+platform_caps = {}           # per-platform daily limits, e.g. { youtube = 8 }
+warmup_cap = 0               # posts a day for a new account (0 = off)
+warmup_days = 7.0            # how long an account counts as new
+suppressed_posts = 0         # rest an account after this many low-view posts in a row (0 = off)
+suppressed_views = 20        # a post under this many views counts as low
+rest_hours = 48.0            # how long an account rests after that
+cross_post_gap_minutes = 0.0 # gap between one clip's platforms (0 = all at once)
+max_age_hours = 0.0          # drop a queued clip after this long (0 = off), for clips scored under 8
+max_age_hours_strong = 0.0   # same, for clips scored 8 and above
+
+[dashboard]
+port = 8765                  # port for the review dashboard
+open_to_network = false      # true lets other devices on your network open it (needs DASHBOARD_PASSWORD)
+enabled = true
+
+[usage]
+anthropic_credit_usd = 0.0       # credit loaded on the account, for the warnings (0 = no warning)
+groq_audio_seconds_a_day = 0.0   # daily transcription allowance in seconds (0 = no warning)
+
+# A channel to record. Each login is a Twitch channel name.
+[[channels]]
+login = "example_streamer"
+handle = ""                 # account name shown in captions, e.g. "@example_streamer"
+campaign = "Example Campaign"   # must match a [[campaigns]] name below, or leave blank
+basis = "none"              # why clips may be posted: "none" or "campaign"
+basis_note = ""             # free text for your own records
+language = "en"             # spoken language, for captions
+enabled = true              # false = not recorded, kept in the file
+record = true               # false = read chat only, no video
+auto_post = false           # true = post this channel's clips without a tap
+never_post = false          # true = never post this channel's clips
+
+[[channels]]
+login = "example_streamer_two"
+basis = "none"
+basis_note = ""
+
+# A paid campaign's rules. Clips from channels tied to it are checked against these.
+[[campaigns]]
+name = "Example Campaign"
+platforms = ["youtube", "instagram", "tiktok"]
+approve_first = true         # a person approves each clip before it may post
+min_s = 0.0                  # 0 = use [cut] limits
+max_s = 0.0
+hashtags = []
+mentions = []
+require_facecam = false
+disclosure = ""
+tiktok_paid_label = false
+brief = ""                   # plain-language rules for the reviewer
+submit_note = ""             # shown with each posted link
+min_views = 0
+submit_urls = []
+overlay = ""
+overlay_image = ""           # path to a transparent PNG, relative to this file
+
+# A page is a separate set of accounts with its own daily limit.
+[[pages]]
+name = "Example Page"
+channels = ["example_streamer_two"]
+tiktok = ""                  # account names as Zernio lists them; blank = the default page
+youtube = ""
+instagram = ""
+daily_cap = 0                # extra daily limit for this page (0 = only [posting] limits)
